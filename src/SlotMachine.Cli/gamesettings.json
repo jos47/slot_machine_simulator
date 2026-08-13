@@ -1,0 +1,17 @@
+{
+  "startingBalance": 1000,
+
+  "weights": {
+    "Cherry": 70,
+    "Lemon": 30,
+    "Seven": 15,
+    "Wild": 5
+  },
+
+  "payouts": {
+    "Cherry": 1,
+    "Lemon": 2,
+    "Seven": 5,
+    "Wild": 40
+  }
+}

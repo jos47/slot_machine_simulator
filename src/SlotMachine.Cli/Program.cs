@@ -6,21 +6,21 @@ using SlotMachine.Core.Randomness;
 using SlotMachine.Core.Rules;
 using SlotMachine.Core.Settings;
 
-// Рамка и русский текст ломаются в кодировке консоли Windows по умолчанию
+// Без UTF-8 рамка и русский текст могут ломаться
 Console.OutputEncoding = Encoding.UTF8;
 
-// Без этого введённая кириллица читается как «???»
-// Присваивание требует настоящей консоли, поэтому при перенаправленном вводе
-// его нужно пропустить — там кодировка потока и так своя
-if (!Console.IsInputRedirected)
+// Ввод тоже в UTF-8: для консоли через InputEncoding, для потока — обёрткой
+if (Console.IsInputRedirected)
+{
+    Console.SetIn(new StreamReader(Console.OpenStandardInput(), Encoding.UTF8));
+}
+else
 {
     Console.InputEncoding = Encoding.UTF8;
 }
 
 try
 {
-    // Путь печатается каждый запуск, а не только при создании: иначе править
-    // настройки идут в исходники, а игра читает свою копию рядом с собой
     Console.WriteLine(GameSettingsFile.CreateIfMissing()
         ? $"Создан файл настроек: {GameSettingsFile.FullPath}"
         : $"Настройки: {GameSettingsFile.FullPath}");
@@ -39,8 +39,7 @@ catch (InvalidGameSettingsException error)
 
     return 1;
 }
-// UnauthorizedAccessException не наследуется от IOException, поэтому папка
-// без прав на запись иначе обрушила бы приложение со стектрейсом
+// UnauthorizedAccessException не наследуется от IOException
 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
 {
     Console.Error.WriteLine(
@@ -49,7 +48,6 @@ catch (Exception error) when (error is IOException or UnauthorizedAccessExceptio
     return 1;
 }
 
-// Единственное место, где собираются зависимости
 static ServiceProvider BuildServices(GameSettings settings) =>
     new ServiceCollection()
         .AddSingleton(settings)
@@ -58,8 +56,7 @@ static ServiceProvider BuildServices(GameSettings settings) =>
         .AddSingleton<IRandomSource, SystemRandomSource>()
         .AddSingleton<SpinGenerator>()
         .AddSingleton<LineEvaluator>()
-        // Стартовый баланс — обычное число, а не сервис, поэтому сессия
-        // создаётся фабрикой, а не подбором конструктора контейнером
+        // Стартовый баланс — число, а не сервис, поэтому сессию собираем сами
         .AddSingleton(provider => new GameSession(
             provider.GetRequiredService<SpinGenerator>(),
             provider.GetRequiredService<LineEvaluator>(),
